@@ -1,6 +1,6 @@
-
 import React, { useState } from 'react';
-import axios from 'axios';
+import axios from '../api';
+import { API_URL } from '../api';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -14,7 +14,7 @@ function Login() {
     if (!form.username.trim() || !form.password) return toast.error('Username dan password wajib diisi.');
     setLoading(true);
     try {
-      const res = await axios.post('https://note-app-8r1f.onrender.com/api/auth/login', form);
+      const res = await axios.post(`${API_URL}/api/auth/login`, form);
       localStorage.setItem('token', res.data.token); toast.success('Login berhasil!'); navigate('/dashboard');
     } catch (err) { toast.error(err.response?.data?.msg || 'Login gagal'); } finally { setLoading(false); }
   };

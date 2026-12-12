@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import axios from '../api';
+import { API_URL } from '../api';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -12,7 +13,7 @@ function Register() {
     e.preventDefault();
     try {
       const res = await axios.post(
-        'https://note-app-8r1f.onrender.com/api/auth/register',
+        `${API_URL}/api/auth/register`,
         form
       );
       toast.success(res.data.msg || 'Pendaftaran berhasil!');
