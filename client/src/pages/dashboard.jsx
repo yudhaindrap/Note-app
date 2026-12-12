@@ -4,134 +4,25 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-function Dashboard() {
-  const [notes, setNotes] = useState([]);
+function Dashboard({ guestMode = false }) {
+  const demoNotes = [{ _id: 'welcome', title: 'Selamat datang di Note', content: 'Ruang sederhana untuk menangkap ide, rencana, dan hal penting lainnya.' }, { _id: 'focus', title: 'Fokus hari ini', content: 'Tulis satu hal kecil yang ingin kamu selesaikan.' }];
+  const [notes, setNotes] = useState(guestMode ? demoNotes : []);
   const [form, setForm] = useState({ title: '', content: '' });
   const navigate = useNavigate();
-
   const BASE_URL = 'https://note-app-8r1f.onrender.com';
-
   const fetchNotes = useCallback(async () => {
-    try {
-      const res = await axios.get(`${BASE_URL}/api/notes`, {
-        headers: {
-          Authorization: localStorage.getItem('token'),
-        },
-      });
-      const data = Array.isArray(res.data) ? res.data : [];
-      setNotes(data);
-    } catch (err) {
-      toast.error('Sesi login habis, silakan login ulang.');
-      localStorage.removeItem('token');
-      navigate('/login', { replace: true }); // Hindari tombol back
-    }
-  }, [navigate]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post(`${BASE_URL}/api/notes`, form, {
-        headers: {
-          Authorization: localStorage.getItem('token'),
-        },
-      });
-      setForm({ title: '', content: '' });
-      toast.success('Catatan berhasil ditambahkan!');
-      fetchNotes();
-    } catch (err) {
-      toast.error('Gagal menambahkan catatan');
-    }
-  };
-
-  const handleDelete = async (id) => {
-    try {
-      await axios.delete(`${BASE_URL}/api/notes/${id}`, {
-        headers: {
-          Authorization: localStorage.getItem('token'),
-        },
-      });
-      toast.info('Catatan dihapus.');
-      fetchNotes();
-    } catch (err) {
-      toast.error('Gagal menghapus catatan');
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    toast.info('Berhasil logout');
-    navigate('/login', { replace: true }); // replace = blok tombol back
-  };
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      navigate('/login', { replace: true });
-    } else {
-      fetchNotes();
-    }
-  }, [fetchNotes, navigate]);
-
-  return (
-    <div className="min-h-screen bg-gradient-to-tr from-green-100 to-blue-100 p-6">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-8 relative transition-all duration-300">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-3xl font-bold text-green-600">📒 Dashboard</h2>
-          <button
-            onClick={handleLogout}
-            className="text-sm text-red-500 hover:underline hover:text-red-600"
-          >
-            Logout
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 mb-10">
-          <input
-            type="text"
-            placeholder="Judul"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
-          />
-          <textarea
-            placeholder="Isi catatan"
-            value={form.content}
-            onChange={(e) => setForm({ ...form, content: e.target.value })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg h-24 focus:outline-none focus:ring-2 focus:ring-green-400"
-          />
-          <button
-            type="submit"
-            className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition duration-200"
-          >
-            ➕ Tambah Catatan
-          </button>
-        </form>
-
-        <h3 className="text-xl font-semibold text-gray-700 mb-4">📝 Daftar Catatan</h3>
-        {notes.length === 0 ? (
-          <p className="text-gray-500 text-center">Belum ada catatan.</p>
-        ) : (
-          <div className="space-y-4">
-            {notes.map((note) => (
-              <div
-                key={note._id}
-                className="border border-gray-200 rounded-xl p-4 bg-white shadow-md relative group hover:shadow-lg transition-all duration-200"
-              >
-                <h4 className="font-bold text-lg text-gray-800">{note.title}</h4>
-                <p className="text-gray-600 mt-1 mb-3">{note.content}</p>
-                <button
-                  onClick={() => handleDelete(note._id)}
-                  className="absolute top-3 right-4 text-sm text-red-500 hover:underline hover:text-red-600"
-                >
-                  ❌ Hapus
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+    if (guestMode) return;
+    try { const res = await axios.get(`${BASE_URL}/api/notes`, { headers: { Authorization: localStorage.getItem('token') } }); setNotes(Array.isArray(res.data) ? res.data : []); }
+    catch (err) { localStorage.removeItem('token'); toast.error('Sesi login habis.'); navigate('/login', { replace: true }); }
+  }, [guestMode, navigate]);
+  const handleSubmit = async (e) => { e.preventDefault(); if (guestMode) return toast.info('Masuk atau daftar untuk menyimpan catatanmu.'); try { await axios.post(`${BASE_URL}/api/notes`, form, { headers: { Authorization: localStorage.getItem('token') } }); setForm({ title: '', content: '' }); toast.success('Catatan berhasil ditambahkan!'); fetchNotes(); } catch (err) { toast.error('Gagal menambahkan catatan'); } };
+  const handleDelete = async (id) => { try { await axios.delete(`${BASE_URL}/api/notes/${id}`, { headers: { Authorization: localStorage.getItem('token') } }); fetchNotes(); } catch (err) { toast.error('Gagal menghapus catatan'); } };
+  useEffect(() => { if (!guestMode) { if (!localStorage.getItem('token')) navigate('/login', { replace: true }); else fetchNotes(); } }, [fetchNotes, guestMode, navigate]);
+  return <div className="min-h-screen bg-slate-950 p-4 sm:p-8"><div className="mx-auto max-w-5xl rounded-3xl bg-slate-50 p-5 shadow-2xl sm:p-8">
+    {guestMode && <div className="mb-6 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">👋 Mode tamu — contoh catatan bersifat read-only. <button onClick={() => navigate('/login')} className="font-bold underline">Masuk untuk mulai menulis</button></div>}
+    <div className="mb-8 flex items-center justify-between"><div><p className="text-sm font-bold uppercase tracking-widest text-emerald-600">Note workspace</p><h2 className="text-3xl font-black text-slate-900">Catatanmu</h2></div><button onClick={() => guestMode ? navigate('/login') : (localStorage.removeItem('token'), navigate('/login'))} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">{guestMode ? 'Masuk' : 'Keluar'}</button></div>
+    <form onSubmit={handleSubmit} className="mb-10 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">{guestMode && <p className="text-sm font-semibold text-slate-500">🔒 Masuk untuk membuat catatan pribadi.</p>}<input required={!guestMode} placeholder="Judul catatan" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} className="field"/><textarea required={!guestMode} placeholder="Apa yang ada di pikiranmu?" value={form.content} onChange={e=>setForm({...form,content:e.target.value})} className="field h-28"/><button className="w-full rounded-xl bg-slate-900 py-3 font-bold text-white hover:bg-emerald-600">＋ Tambah catatan</button></form>
+    <h3 className="mb-4 text-xl font-bold text-slate-800">Catatan terbaru</h3><div className="grid gap-4 md:grid-cols-2">{notes.map(note => <article key={note._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><h4 className="text-lg font-bold">{note.title}</h4><p className="mt-2 text-slate-600">{note.content}</p>{!guestMode && <button onClick={() => handleDelete(note._id)} className="mt-4 text-sm font-bold text-red-500">Hapus</button>}</article>)}</div>
+  </div></div>;
 }
-
 export default Dashboard;
